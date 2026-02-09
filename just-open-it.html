@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Birthday Mode 🎉</title>
+  <style>
+    :root{
+      --pink1:#ff2fa0;
+      --pink2:#ff7ec8;
+      --deep:#1a0b1d;
+      --card:#ffffffee;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      overflow:hidden;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;
+      background:
+        radial-gradient(1200px 800px at 15% 15%, rgba(255,47,160,.45), transparent 55%),
+        radial-gradient(900px 700px at 85% 25%, rgba(255,126,200,.40), transparent 60%),
+        radial-gradient(900px 700px at 35% 90%, rgba(255,230,243,.72), transparent 60%),
+        linear-gradient(180deg, #ffb3dd, #ffd3ee 30%, #ffeaf7 70%, #fff);
+      color: var(--deep);
+    }
+
+    /* Floating blobs */
+    .floaty{position:fixed; inset:-20vh -10vw; pointer-events:none; opacity:.55;}
+    .blob{
+      position:absolute; width:220px; height:220px;
+      border-radius: 40% 60% 70% 30% / 45% 45% 55% 55%;
+      background: linear-gradient(135deg, rgba(255,47,160,.55), rgba(110,166,255,.30));
+      animation: drift 18s linear infinite;
+      filter: saturate(1.15);
+    }
+    .blob:nth-child(2){ width:160px;height:160px; left:70%; top:10%; animation-duration:22s;
+      background:linear-gradient(135deg, rgba(255,209,102,.55), rgba(255,126,200,.45)); }
+    .blob:nth-child(3){ width:260px;height:260px; left:10%; top:70%; animation-duration:26s;
+      background:linear-gradient(135deg, rgba(6,214,160,.28), rgba(255,47,160,.45)); }
+    .blob:nth-child(4){ width:140px;height:140px; left:78%; top:72%; animation-duration:20s;
+      background:linear-gradient(135deg, rgba(131,56,236,.22), rgba(255,126,200,.55)); }
+    @keyframes drift{
+      0%{ transform: translate(0,0) rotate(0deg) }
+      50%{ transform: translate(60px,-40px) rotate(120deg) }
+      100%{ transform: translate(0,0) rotate(240deg) }
+    }
+
+    canvas#fx{position:fixed; inset:0; pointer-events:none; z-index:999;}
+
+    .wrap{
+      position:relative;
+      width:min(920px, 94vw);
+      margin: 0 auto;
+      padding: 18px;
+      top: 5vh;
+      z-index:2;
+    }
+
+    .card{
+      background: var(--card);
+      border: 1px solid rgba(0,0,0,.06);
+      border-radius: 24px;
+      box-shadow: 0 22px 70px rgba(0,0,0,.18);
+      padding: 18px;
+      position:relative;
+      overflow:hidden;
+    }
+
+    .top{
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+      padding: 4px 6px 14px;
+    }
+    .title{font-size:22px; margin:0;}
+    .pill{
+      font-size:12px;
+      padding: 8px 12px;
+      border-radius:999px;
+      background: rgba(255,47,160,.14);
+      border: 1px solid rgba(255,47,160,.22);
+    }
+
+    .stage{
+      position:relative;
+      height: 500px;
+      border-radius: 20px;
+      background:
+        radial-gradient(900px 500px at 20% 20%, rgba(255,47,160,.18), transparent 60%),
+        radial-gradient(800px 520px at 80% 30%, rgba(255,209,102,.18), transparent 60%),
+        radial-gradient(800px 520px at 55% 90%, rgba(6,214,160,.12), transparent 60%),
+        rgba(255,255,255,.60);
+      border: 1px dashed rgba(0,0,0,.12);
+      overflow:hidden;
+    }
+
+    .note{
+      position:absolute;
+      left:18px; top:18px; right:18px;
+      padding: 14px 14px;
+      border-radius: 16px;
+      background: rgba(255,255,255,.86);
+      border: 1px solid rgba(0,0,0,.08);
+      backdrop-filter: blur(6px);
+    }
+    .note .big{font-size:18px; margin:0 0 6px;}
+    .note .small{font-size:13px; margin:0; opacity:.78; line-height:1.35;}
+
+    /* moving button */
+    .run-btn{
+      position:absolute;
+      left: 50%;
+      top: 67%;
+      transform: translate(-50%,-50%);
+      border:0;
+      border-radius: 999px;
+      padding: 12px 16px;
+      font-weight:900;
+      cursor:pointer;
+      color:white;
+      background: linear-gradient(90deg, var(--pink1), #6aa6ff, #ffd166);
+      box-shadow: 0 16px 30px rgba(255,47,160,.25);
+      transition: transform .08s ease;
+      user-select:none;
+      display:flex;
+      align-items:center;
+      gap:10px;
+      z-index:3;
+    }
+    .run-btn:active{ transform: translate(-50%,-50%) scale(.98); }
+    .run-btn .dot{
+      width:10px;height:10px;border-radius:50%;
+      background: rgba(255,255,255,.9);
+      box-shadow: 0 0 0 6px rgba(255,255,255,.22);
+    }
+
+    /* overlay & popup */
+    .overlay{
+      position:absolute;
+      inset:0;
+      background: rgba(255,47,160,.12);
+      display:none;
+      z-index:5;
+      backdrop-filter: blur(2px);
+    }
+    .popup{
+      position:absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%,-50%);
+      width: min(660px, 92%);
+      background: rgba(255,255,255,.95);
+      border: 1px solid rgba(0,0,0,.10);
+      border-radius: 22px;
+      box-shadow: 0 24px 70px rgba(0,0,0,.22);
+      padding: 18px;
+      animation: pop .18s ease-out forwards;
+    }
+    @keyframes pop{
+      from{ transform: translate(-50%,-50%) scale(.90); opacity:.2; }
+      to{ transform: translate(-50%,-50%) scale(1); opacity:1; }
+    }
+    .popup h2{margin:0 0 8px; font-size:20px;}
+    .popup p{margin:0; font-size:15px; line-height:1.5; opacity:.92; white-space:pre-wrap;}
+
+    .actions{
+      display:flex;
+      gap:10px;
+      justify-content:flex-end;
+      margin-top: 14px;
+      flex-wrap:wrap;
+    }
+    .btn{
+      border:0;
+      border-radius:999px;
+      padding:10px 14px;
+      font-weight:900;
+      cursor:pointer;
+    }
+    .btn.pink{ color:white; background: linear-gradient(90deg, var(--pink1), var(--pink2));}
+    .btn.gray{ background: rgba(0,0,0,.08);}
+
+    .footer{
+      display:flex;
+      justify-content:space-between;
+      gap:10px;
+      flex-wrap:wrap;
+      padding: 12px 6px 2px;
+      font-size: 12px;
+      opacity:.78;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fx"></canvas>
+
+  <div class="floaty" aria-hidden="true">
+    <div class="blob" style="left:8%; top:12%"></div>
+    <div class="blob"></div>
+    <div class="blob"></div>
+    <div class="blob"></div>
+  </div>
+
+  <div class="wrap">
+    <div class="card">
+      <div class="top">
+        <h1 class="title" id="pageTitle">Birthday Mode 🎂✨</h1>
+        <div class="pill" id="pill">Clicks: 0</div>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="note">
+          <p class="big" id="headline">Celebration mode: ON 🎉</p>
+          <p class="small" id="subline">Click the button. It’s gonna get playful.</p>
+        </div>
+
+        <button class="run-btn" id="runBtn" type="button">
+          <span class="dot"></span>
+          Click me
+        </button>
+
+        <div class="overlay" id="overlay">
+          <div class="popup" role="dialog" aria-modal="true">
+            <h2 id="popTitle">Message</h2>
+            <p id="popBody"></p>
+
+            <div class="actions" id="actions">
+              <button class="btn pink" id="playAgainBtn" type="button">Play again</button>
+              <button class="btn pink" id="celebrateBtn" type="button">Celebrate again 🎉</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer">
+        <span id="status">Open = instant crackers ✅</span>
+        <span>Tip: the button will run away 😈</span>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- Confetti ----------
+  const canvas = document.getElementById('fx');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+
+  function resize(){
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.floor(window.innerWidth * dpr);
+    canvas.height = Math.floor(window.innerHeight * dpr);
+    canvas.style.width = window.innerWidth + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    W = window.innerWidth;
+    H = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const colors = ["#ff2fa0","#ff7ec8","#ffd166","#6aa6ff","#06d6a0","#8338ec","#ffffff"];
+  let parts = [];
+
+  function crackersBurst(x, y, count=180){
+    for(let i=0;i<count;i++){
+      const a = Math.random()*Math.PI*2;
+      const sp = 3 + Math.random()*7.8;
+      parts.push({
+        x, y,
+        vx: Math.cos(a)*sp,
+        vy: Math.sin(a)*sp - (Math.random()*2),
+        g: 0.12 + Math.random()*0.20,
+        r: 2 + Math.random()*4,
+        life: 80 + Math.random()*60,
+        rot: Math.random()*Math.PI*2,
+        vr: (-0.22 + Math.random()*0.44),
+        c: colors[(Math.random()*colors.length)|0],
+        shape: Math.random() < 0.62 ? 'rect' : 'circ'
+      });
+    }
+  }
+
+  function animate(){
+    ctx.clearRect(0,0,W,H);
+    parts = parts.filter(p => p.life > 0);
+    for(const p of parts){
+      p.life--;
+      p.vy += p.g;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vr;
+
+      ctx.globalAlpha = Math.max(0, p.life/150);
+      ctx.fillStyle = p.c;
+
+      if(p.shape === 'rect'){
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        ctx.fillRect(-p.r*1.2, -p.r*2.0, p.r*2.4, p.r*4.0);
+        ctx.restore();
+      }else{
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r*1.2, 0, Math.PI*2);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  // crackers on open
+  setTimeout(() => crackersBurst(W*0.20, H*0.18, 160), 120);
+  setTimeout(() => crackersBurst(W*0.80, H*0.20, 160), 190);
+  setTimeout(() => crackersBurst(W*0.50, H*0.12, 160), 290);
+
+  // ---------- UI / Logic ----------
+  const stage = document.getElementById('stage');
+  const btn = document.getElementById('runBtn');
+  const pill = document.getElementById('pill');
+  const overlay = document.getElementById('overlay');
+  const popTitle = document.getElementById('popTitle');
+  const popBody = document.getElementById('popBody');
+  const actions = document.getElementById('actions');
+  const playAgainBtn = document.getElementById('playAgainBtn');
+  const celebrateBtn = document.getElementById('celebrateBtn');
+  const headline = document.getElementById('headline');
+  const subline = document.getElementById('subline');
+  const status = document.getElementById('status');
+
+  let clicks = 0;
+  let chaseMode = false;
+  let ended = false;
+
+  const finalMessage =
+`Happy Birthday Jasmin 🎉🎀
+
+You said you’re turning 25… and then you casually revealed you were born in 2000
+that’s 26. The math is mathing.
+
+Jokes aside - hope your year is full of happiness, success, and good vibes.
+You’re awesome and you deserve the best!
+
+(And yes, I’m bringing a calculator next time 😄)`;
+
+  function rand(min, max){ return Math.floor(min + Math.random()*(max-min+1)); }
+
+  function centerButton(){
+    btn.style.left = '50%';
+    btn.style.top = '67%';
+    btn.style.transform = 'translate(-50%,-50%)';
+  }
+  function setBtnText(t){
+    btn.innerHTML = `<span class="dot"></span>${t}`;
+  }
+
+  function moveButtonAnywhere(){
+    const rect = stage.getBoundingClientRect();
+    const b = btn.getBoundingClientRect();
+    const padding = 14;
+    const maxX = rect.width - b.width - padding;
+    const maxY = rect.height - b.height - padding;
+    const minY = 130; // avoid note area
+    const x = rand(padding, Math.max(padding, maxX));
+    const y = rand(minY, Math.max(minY, maxY));
+    btn.style.left = x + 'px';
+    btn.style.top = y + 'px';
+    btn.style.transform = 'translate(0,0)';
+  }
+
+  // ONLY show actions at the end
+  function showActions(show){
+    actions.style.display = show ? "flex" : "none";
+  }
+
+  function showOverlay(title, body, showButtons){
+    popTitle.textContent = title;
+    popBody.textContent = body;
+    overlay.style.display = 'block';
+    showActions(showButtons);
+    crackersBurst(W*0.5, H*0.32, 210);
+  }
+  function hideOverlay(){ overlay.style.display = 'none'; }
+
+  function resetGame(){
+    clicks = 0;
+    chaseMode = false;
+    ended = false;
+    pill.textContent = 'Clicks: 0';
+    headline.textContent = 'Celebration mode: ON 🎉';
+    subline.textContent = 'Click the button. It’s gonna get playful.';
+    status.textContent = 'Open = instant crackers ✅';
+    hideOverlay();
+    centerButton();
+    setBtnText('Click me');
+    chaseSequence = []; // reset sequence too
+  }
+
+  function celebrateAgain(){
+    crackersBurst(W*0.50, H*0.22, 260);
+    crackersBurst(W*0.30, H*0.30, 180);
+    crackersBurst(W*0.70, H*0.30, 180);
+    status.textContent = "Celebrated 🎉";
+  }
+
+  // Your catch-me lines (kept exactly as you wrote)
+  const catchMeLines = [
+    "Catch me 😈",
+    "G6 on/at front desk ✅",
+    "2000 + 26 = 2026 ✅",
+    "Nice try 😄",
+    "Almost!",
+    "Nope!",
+    "Try again!"
+  ];
+
+  // Fix: guarantee BOTH special lines show (and no repeats) during chase
+  const mustShow = [
+    "G6 on/at front desk ✅",
+    "2000 + 26 = 2026 ✅"
+  ];
+  let chaseSequence = []; // will hold 5 unique lines for clicks 2..6
+
+  function shuffle(arr){
+    for(let i = arr.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function buildChaseSequence(){
+    // We need 5 messages (for clicks 2,3,4,5,6)
+    // Always include the 2 must-show lines once, then add 3 random unique fillers
+    const fillers = catchMeLines.filter(x => !mustShow.includes(x));
+    shuffle(fillers);
+    const pick3 = fillers.slice(0, 3);
+    // Mix order so it feels random, but still guaranteed
+    chaseSequence = shuffle([...mustShow, ...pick3]); // exactly 5 unique
+  }
+
+  btn.addEventListener('click', () => {
+    clicks++;
+    pill.textContent = 'Clicks: ' + clicks;
+
+    const bx = btn.getBoundingClientRect().left + btn.getBoundingClientRect().width/2;
+    const by = btn.getBoundingClientRect().top + btn.getBoundingClientRect().height/2;
+    crackersBurst(bx, by, 80);
+
+    // First click: show ONLY "Happy Birthday 25" with NO buttons
+    if(clicks === 1){
+      headline.textContent = 'Wait… you said 25? 😄';
+      subline.textContent = 'Okay… noted…';
+      showOverlay('Happy Birthday 25 🎂', '…oops 😅', false);
+      status.textContent = 'Oops screen active…';
+
+      setTimeout(() => {
+        hideOverlay();
+        chaseMode = true;
+
+        // build a fresh guaranteed sequence each run
+        buildChaseSequence();
+
+        headline.textContent = 'Catch the button! 🏃‍♀️💨';
+        subline.textContent = 'It’s moving now. Good luck 😈';
+        status.textContent = 'Chase mode: ON';
+        setBtnText('Catch me');
+        moveButtonAnywhere();
+      }, 2000);
+
+      return;
+    }
+
+    // Chase mode: show the next item from the guaranteed sequence (no repeats)
+    if(chaseMode && clicks < 7){
+      // clicks 2..6 => use chaseSequence[0..4]
+      const idx = clicks - 2;
+      const text = chaseSequence[idx] || "Catch me 😈";
+      setBtnText(text);
+      moveButtonAnywhere();
+      return;
+    }
+
+    // Final reveal with ONLY two buttons: Play again + Celebrate again
+    if(chaseMode && clicks >= 7){
+      chaseMode = false;
+      ended = true;
+      headline.textContent = 'You caught it! 🎊';
+      subline.textContent = 'Final message unlocked.';
+      status.textContent = 'Final crackers deployed 🎉';
+
+      showOverlay('Happy Birthday Jasmin 🎉🎀', finalMessage, true);
+
+      // Park the button and make it a celebration button
+      btn.style.left = '50%';
+      btn.style.top = '84%';
+      btn.style.transform = 'translate(-50%,-50%)';
+      setBtnText('Celebrate again 🎉');
+      crackersBurst(W*0.5, H*0.22, 260);
+      return;
+    }
+
+    // After ending: clicking button only celebrates
+    if(ended){
+      celebrateAgain();
+    }
+  });
+
+  playAgainBtn.addEventListener('click', () => {
+    crackersBurst(W*0.5, H*0.28, 240);
+    setTimeout(resetGame, 250);
+  });
+
+  celebrateBtn.addEventListener('click', celebrateAgain);
+
+  // keep simple: no outside close
+  overlay.addEventListener('click', (e) => {
+    // do nothing; user can play again or celebrate again
+  });
+
+  resetGame();
+</script>
+</body>
+</html>
